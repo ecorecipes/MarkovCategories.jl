@@ -42,7 +42,7 @@ Pkg.add(url="https://github.com/ecorecipes/FiniteKernels.jl")
 Pkg.add(url="https://github.com/ecorecipes/MarkovCategories.jl")
 ```
 
-Requires Julia ≥ 1.12.
+Requires Julia ≥ 1.13.
 
 ## Quick Start
 

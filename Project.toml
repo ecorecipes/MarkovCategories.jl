@@ -9,7 +9,7 @@ FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
 GATlab = "f0ffcf3b-d13a-433e-917c-cc44ccf5ead2"
 
 [sources]
-FiniteKernels = {path = "../FiniteKernels.jl"}
+FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
 
 [compat]
 Catlab = "0.17.6"
@@ -17,7 +17,7 @@ FiniteKernels = "0.1"
 GATlab = "0.2.4"
 Random = "1"
 Test = "1"
-julia = "1.12"
+julia = "1.13"
 
 [extras]
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
