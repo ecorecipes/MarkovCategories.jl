@@ -33,22 +33,47 @@ end
 otimes(k::FiniteKernel, l::FiniteKernel, ms::FiniteKernel...) = otimes(otimes(k, l), ms...)
 otimes(X::FiniteSpace, Y::FiniteSpace, Zs::FiniteSpace...) = otimes(otimes(X, Y), Zs...)
 
-function _evaluate(expr::GATExpr, generators::AbstractDict{Symbol})
-    function lookup(e)
-        return haskey(generators, first(e)) ? generators[first(e)] :
-               throw(UnboundGeneratorError(first(e)))
-    end
-    return functor((FiniteSpace, FiniteKernel), expr;
-                   terms=Dict(:Ob => lookup, :Hom => lookup))
+function _lookup_generator(generators::AbstractDict{Symbol}, e)
+    name = first(e)
+    return haskey(generators, name) ? generators[name] : throw(UnboundGeneratorError(name))
 end
 
+function _lookup_generator(generators::AbstractDict, e)
+    return haskey(generators, e) ? generators[e] : throw(UnboundGeneratorError(first(e)))
+end
+
+function _generator_type_hint(generators::AbstractDict{Symbol}, name)
+    return " (if an object and a morphism share the name $(repr(name)), key `generators` by generator expressions instead of Symbols)"
+end
+_generator_type_hint(::AbstractDict, _) = ""
+
 function _evaluate(expr::GATExpr, generators::AbstractDict)
-    function lookup(e)
-        return haskey(generators, e) ? generators[e] :
-               throw(UnboundGeneratorError(first(e)))
+    function lookup_ob(e)
+        val = _lookup_generator(generators, e)
+        val isa FiniteSpace ||
+            throw(ArgumentError("object generator $(repr(first(e))) must be bound to a FiniteSpace, got $(typeof(val))" *
+                                _generator_type_hint(generators, first(e))))
+        return val
+    end
+    function eval_ob(ob_expr)
+        return functor((FiniteSpace, FiniteKernel), ob_expr;
+                       terms=Dict(:Ob => lookup_ob))
+    end
+    function lookup_hom(e)
+        val = _lookup_generator(generators, e)
+        val isa FiniteKernel ||
+            throw(ArgumentError("morphism generator $(repr(first(e))) must be bound to a FiniteKernel, got $(typeof(val))" *
+                                _generator_type_hint(generators, first(e))))
+        expected_dom = eval_ob(dom(e))
+        dom(val) == expected_dom ||
+            throw(SpaceMismatchError(:evaluate, expected_dom, dom(val)))
+        expected_codom = eval_ob(codom(e))
+        codom(val) == expected_codom ||
+            throw(SpaceMismatchError(:evaluate, expected_codom, codom(val)))
+        return val
     end
     return functor((FiniteSpace, FiniteKernel), expr;
-                   terms=Dict(:Ob => lookup, :Hom => lookup))
+                   terms=Dict(:Ob => lookup_ob, :Hom => lookup_hom))
 end
 
 # Catlab defines `evaluate(f::HomExpr, xs...)` for compiled Julia programs; the
@@ -61,10 +86,16 @@ Evaluate a [`FreeMarkovCategory`](@ref) expression in **FinStoch** by the
 structure-preserving functor determined by `generators`, which maps each object
 generator to a `FiniteSpace` and each morphism generator to a
 `FiniteKernel` (both from `FiniteKernels.jl`). Keys may be the generator
-expressions themselves or
-their names (`Symbol`s). Every `compose`/`otimes`/`mcopy`/... node is
-interpreted by the FinStoch instance of `ThMarkovCategory`. Throws
-[`UnboundGeneratorError`](@ref) for a generator that is not in the dictionary.
+expressions themselves or their names (`Symbol`s); if an object generator and a
+morphism generator share the same `Symbol`, key `generators` by generator
+expressions to avoid a collision. Every `compose`/`otimes`/`mcopy`/... node is
+interpreted by the FinStoch instance of `ThMarkovCategory`.
+
+Throws [`UnboundGeneratorError`](@ref) for a generator that is not in the
+dictionary, `ArgumentError` if an object generator is not bound to a
+`FiniteSpace` or a morphism generator is not bound to a `FiniteKernel`, and
+`SpaceMismatchError` if a morphism generator's kernel has domain or codomain
+differing from the evaluated domain or codomain of the generator.
 
 ```jldoctest
 julia> X, Y = Ob(FreeMarkovCategory, :X, :Y); f = Hom(:f, X, Y);

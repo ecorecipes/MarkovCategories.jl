@@ -22,7 +22,8 @@ has neither Catlab nor GATlab in its dependency graph. This package adds the cat
   `ThCopyDiscardCategory`) plus the single axiom that discarding is natural.
 - `FreeMarkovCategory`, the free symbolic model, in which string-diagram expressions such as
   `compose(mcopy(X), otimes(f, delete(X)))` are built with `Ob`, `Hom`, `compose`, `otimes`, `id`, `braid`,
-  `mcopy` and `delete`, normalised to be strictly associative and unital.
+  `mcopy` and `delete`, with composition and object tensor normalised to be strictly associative and unital,
+  and morphism tensor normalised to be strictly associative.
 - `@instance ThMarkovCategory{FiniteSpace, FiniteKernel}`: the category **FinStoch**, binding Catlab's generic
   functions to the SPEC section 3.2 implementations of `FiniteKernels.jl`.
 - `evaluate(expr, generators)`: the structure-preserving functor from free expressions to kernels, with

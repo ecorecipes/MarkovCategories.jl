@@ -72,6 +72,8 @@ end
         h = Hom(:h, Z, X)
         @test length(MarkovCategories.args(compose(f, g, h))) == 3
         @test compose(f, compose(g, h)) == compose(f, g, h)
+        @test otimes(otimes(f, g), h) == otimes(f, otimes(g, h))
+        @test length(MarkovCategories.args(otimes(f, g, h))) == 3
     end
 
     @testset "evaluation in FinStoch" begin
@@ -135,6 +137,86 @@ end
             e
         end
         @test occursin(":g", sprint(showerror, err))
+
+        # Semantic unitality of morphism tensor with id(I).
+        @test evaluate(otimes(f, id(I)), gens) ≈ k
+        @test evaluate(otimes(id(I), f), gens) ≈ k
+
+        # Generator domain/codomain validation even on a single morphism generator.
+        wrong_dom = random_kernel(rng, SZ, SY)
+        wrong_codom = random_kernel(rng, SX, SZ)
+        @test_throws SpaceMismatchError evaluate(f,
+                                                 Dict(:X => SX, :Y => SY, :f => wrong_dom))
+        @test_throws SpaceMismatchError evaluate(f,
+                                                 Dict(:X => SX, :Y => SY,
+                                                      :f => wrong_codom))
+        @test_throws SpaceMismatchError evaluate(f,
+                                                 Dict{Any,Any}(X => SX, Y => SY,
+                                                               f => wrong_dom))
+        # A composite whose kernels would compose numerically, but g's codomain
+        # disagrees with Z.
+        wrong_g_codom = random_kernel(rng, SY, SX)
+        @test_throws SpaceMismatchError evaluate(chain,
+                                                 Dict(:X => SX, :Y => SY, :Z => SZ,
+                                                      :f => k, :g => wrong_g_codom))
+
+        # Wrong-type generator bindings and :Ob/:Hom Symbol collisions are rejected.
+        @test_throws ArgumentError evaluate(X, Dict(:X => k))
+        @test_throws ArgumentError evaluate(f, Dict(:X => SX, :Y => SY, :f => SX))
+        same_name_hom = Hom(:X, X, X)
+        k_xx = random_kernel(rng, SX, SX)
+        @test_throws ArgumentError evaluate(same_name_hom, Dict(:X => SX))
+        @test_throws ArgumentError evaluate(same_name_hom, Dict(:X => k_xx))
+        # Expression keys disambiguate an object and a morphism sharing a Symbol.
+        @test evaluate(same_name_hom, Dict{Any,Any}(X => SX, same_name_hom => k_xx)) ≈ k_xx
+    end
+
+    @testset "Markov category laws in FinStoch" begin
+        rng = Random.Xoshiro(101)
+        X = FiniteSpace(:X, [:x0, :x1])
+        Y = FiniteSpace(:Y, [:y0, :y1, :y2])
+        Z = FiniteSpace(:Z, [:z0, :z1])
+        W = FiniteSpace(:W, [:w0, :w1, :w2])
+        I = munit(FiniteSpace)
+
+        f = random_kernel(rng, X, Y)
+        g = random_kernel(rng, Y, Z)
+        h = random_kernel(rng, Z, W)
+        f2 = random_kernel(rng, Z, W)
+        g2 = random_kernel(rng, W, X)
+
+        # Category and monoidal laws.
+        @test compose(compose(f, g), h) ≈ compose(f, compose(g, h))
+        @test compose(id(X), f) ≈ f && compose(f, id(Y)) ≈ f
+        @test otimes(f, id(I)) ≈ f && otimes(id(I), f) ≈ f
+        @test otimes(otimes(f, g), h) ≈ otimes(f, otimes(g, h))
+
+        # Symmetry and naturality of braiding.
+        @test compose(braid(X, Y), braid(Y, X)) ≈ id(otimes(X, Y))
+        @test compose(otimes(f, f2), braid(Y, W)) ≈ compose(braid(X, Z), otimes(f2, f))
+
+        # Interchange law.
+        @test compose(otimes(f, f2), otimes(g, g2)) ≈
+              otimes(compose(f, g), compose(f2, g2))
+
+        # Commutative comonoid laws (coassociativity, counitality, cocommutativity).
+        @test compose(mcopy(X), otimes(mcopy(X), id(X))) ≈
+              compose(mcopy(X), otimes(id(X), mcopy(X)))
+        @test compose(mcopy(X), otimes(delete(X), id(X))) ≈ id(X)
+        @test compose(mcopy(X), otimes(id(X), delete(X))) ≈ id(X)
+        @test compose(mcopy(X), braid(X, X)) ≈ mcopy(X)
+
+        # Coherence of copy and delete with tensor product.
+        @test mcopy(otimes(X, Y)) ≈
+              compose(otimes(mcopy(X), mcopy(Y)),
+                      otimes(id(X), braid(X, Y), id(Y)))
+        @test delete(otimes(X, Y)) ≈ otimes(delete(X), delete(Y))
+
+        # Naturality of discard (Markov axiom) and non-naturality of copy.
+        @test compose(f, delete(Y)) ≈ delete(X)
+        det = deterministic(X, Y, x -> x == :x0 ? :y0 : :y2)
+        @test compose(det, mcopy(Y)) ≈ compose(mcopy(X), otimes(det, det))
+        @test !(compose(f, mcopy(Y)) ≈ compose(mcopy(X), otimes(f, f)))
     end
 
     @testset "wiring diagrams" begin

@@ -71,5 +71,9 @@ end
         end
         @test err isa SpaceMismatchError
         @test err isa FiniteKernelsError
+        # Single-generator dom/codom mismatch is also caught as SpaceMismatchError.
+        @test_throws SpaceMismatchError evaluate(g, gens)
+        # Wrong-type generator binding raises ArgumentError (outside FiniteKernelsError).
+        @test_throws ArgumentError evaluate(f, Dict(:X => SX, :Y => SY, :f => SX))
     end
 end

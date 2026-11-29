@@ -36,9 +36,10 @@ category in which every object carries a natural comonoid is cartesian, which is
 Fox's theorem [Fox1976](@cite).
 
 The same axioms are given for Mathlib's `CategoryTheory.CopyDiscardCategory` and
-`CategoryTheory.MarkovCategory` [Mathlib2020](@cite), which the Lean development
-in `proofs/` uses; the `@theory` below and the Lean classes are two statements of
-the same axioms, checked to agree by hand rather than mechanically.
+`CategoryTheory.MarkovCategory` [Mathlib2020](@cite), which the sibling Lean
+developments in `FiniteKernels.jl/proofs/` and `CategoricalBayesianNetworks.jl/proofs/`
+use; the `@theory` below and the Lean classes are two statements of the same
+axioms, checked to agree by hand rather than mechanically.
 
 The finite stochastic model is registered with
 `@instance ThMarkovCategory{FiniteSpace, FiniteKernel}`; the free model is
@@ -59,7 +60,8 @@ Symbolic (free) model of `ThMarkovCategory`, mirroring Catlab's
 `FreeSymmetricMonoidalCategory`: objects are built with
 `Ob(FreeMarkovCategory, :X)` and generating morphisms with `Hom(:f, X, Y)`;
 `compose`, `otimes`, `id`, `braid`, `mcopy` and `delete` build expressions,
-with composition and tensor normalised to be strictly associative and unital.
+with composition and object tensor normalised to be strictly associative and
+unital, and morphism tensor normalised to be strictly associative.
 Evaluate an expression in **FinStoch** with [`evaluate`](@ref).
 
 ```jldoctest
