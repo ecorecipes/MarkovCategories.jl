@@ -14,6 +14,107 @@
 # Catlab's docstring. The alias is documented here and in `ThMarkovCategory`.)
 const ThCopyDiscardCategory = ThMonoidalCategoryWithDiagonals
 
+"""
+    AbstractCopyDiscardOb
+
+Abstract supertype for objects of a copy-discard category (`ThCopyDiscardCategory`)
+other than `FiniteSpace`, such as `RewardSpace` in `CategoricalInfluenceDiagrams.jl`.
+Subtyping this wrapper avoids dispatch collisions on `id`, `mcopy`, `delete`, `braid`
+and `munit` with the **FinStoch** `@instance ThMarkovCategory{FiniteSpace, FiniteKernel}`.
+"""
+abstract type AbstractCopyDiscardOb end
+
+"""
+    AbstractCopyDiscardHom
+
+Abstract supertype for morphisms of a copy-discard category (`ThCopyDiscardCategory`)
+that need not satisfy naturality of discard (for example `RewardKernel` in
+`CategoricalInfluenceDiagrams.jl`). Instances implementing `dom`, `codom`, `id`,
+`compose`, `otimes`, `munit`, `braid`, `mcopy` and `delete` can be verified with
+[`copy_discard_laws`](@ref).
+"""
+abstract type AbstractCopyDiscardHom end
+
+function _cd_approx(a, b; atol::Real)
+    return isapprox(a, b; atol)
+end
+
+"""
+    copy_discard_laws(X, Y; atol=1e-10) -> NamedTuple
+    copy_discard_laws(f, g, h; atol=1e-10, check_markov=false) -> NamedTuple
+    copy_discard_laws(f, g, h, f2, g2; atol=1e-10, check_markov=false) -> NamedTuple
+
+Verify the axioms of `ThCopyDiscardCategory` (symmetric monoidal category with a
+coherent commutative comonoid `mcopy`/`delete` on every object) on any registered
+`@instance` of `ThCopyDiscardCategory` or `ThMarkovCategory`.
+
+- The two-argument form checks object-level laws (`braid_involution`, `coassociativity`,
+  `left_counit`, `right_counit`, `cocommutativity`, `copy_coherence`, `delete_coherence`)
+  on objects `X` and `Y`.
+- The three-argument form takes composable morphisms `f : X → Y`, `g : Y → Z`,
+  `h : Z → W` and checks every category, symmetric monoidal, comonoid and coherence
+  law (using `f2 = g`, `g2 = h` for braiding naturality and interchange).
+- The five-argument form accepts explicit parallel morphisms `f2 : Z2 → W2` and
+  `g2 : W2 → U2` (`codom(f2) == dom(g2)`) for the interchange and braiding-naturality
+  checks.
+
+When `check_markov=true`, also checks `discard_naturality` (`compose(f, delete(Y)) ≈ delete(X)`),
+which holds in `ThMarkovCategory` and generally fails in non-causal copy-discard
+categories such as reward kernels. Returns a `NamedTuple` of booleans per law together
+with `all_passed`.
+"""
+function copy_discard_laws(X, Y; atol::Real=1e-10)
+    braid_involution = _cd_approx(compose(braid(X, Y), braid(Y, X)), id(otimes(X, Y)); atol)
+    coassociativity = _cd_approx(compose(mcopy(X), otimes(mcopy(X), id(X))),
+                                 compose(mcopy(X), otimes(id(X), mcopy(X))); atol)
+    left_counit = _cd_approx(compose(mcopy(X), otimes(delete(X), id(X))), id(X); atol)
+    right_counit = _cd_approx(compose(mcopy(X), otimes(id(X), delete(X))), id(X); atol)
+    cocommutativity = _cd_approx(compose(mcopy(X), braid(X, X)), mcopy(X); atol)
+    copy_coherence = _cd_approx(mcopy(otimes(X, Y)),
+                                compose(otimes(mcopy(X), mcopy(Y)),
+                                        otimes(id(X), braid(X, Y), id(Y))); atol)
+    delete_coherence = _cd_approx(delete(otimes(X, Y)), otimes(delete(X), delete(Y)); atol)
+    all_passed = braid_involution && coassociativity && left_counit && right_counit &&
+                 cocommutativity && copy_coherence && delete_coherence
+    return (; braid_involution, coassociativity, left_counit, right_counit,
+            cocommutativity, copy_coherence, delete_coherence, all_passed)
+end
+
+function copy_discard_laws(f, g, h, f2, g2; atol::Real=1e-10, check_markov::Bool=false)
+    X, Y = dom(f), codom(f)
+    I_ob = munit(typeof(X))
+    obj = copy_discard_laws(X, Y; atol)
+    associativity = _cd_approx(compose(compose(f, g), h), compose(f, compose(g, h)); atol)
+    left_unit = _cd_approx(compose(id(X), f), f; atol)
+    right_unit = _cd_approx(compose(f, id(Y)), f; atol)
+    monoidal_unit = _cd_approx(otimes(f, id(I_ob)), f; atol) &&
+                    _cd_approx(otimes(id(I_ob), f), f; atol)
+    monoidal_associativity = _cd_approx(otimes(otimes(f, g), h), otimes(f, otimes(g, h));
+                                        atol)
+    braid_naturality = _cd_approx(compose(otimes(f, f2), braid(Y, codom(f2))),
+                                  compose(braid(X, dom(f2)), otimes(f2, f)); atol)
+    interchange = _cd_approx(compose(otimes(f, f2), otimes(g, g2)),
+                             otimes(compose(f, g), compose(f2, g2)); atol)
+    base_passed = obj.all_passed && associativity && left_unit && right_unit &&
+                  monoidal_unit && monoidal_associativity && braid_naturality && interchange
+    if check_markov
+        discard_naturality = _cd_approx(compose(f, delete(Y)), delete(X); atol)
+        all_passed = base_passed && discard_naturality
+        return (; associativity, left_unit, right_unit, monoidal_unit,
+                monoidal_associativity, obj.braid_involution, braid_naturality, interchange,
+                obj.coassociativity, obj.left_counit, obj.right_counit, obj.cocommutativity,
+                obj.copy_coherence, obj.delete_coherence, discard_naturality, all_passed)
+    end
+    return (; associativity, left_unit, right_unit, monoidal_unit, monoidal_associativity,
+            obj.braid_involution, braid_naturality, interchange, obj.coassociativity,
+            obj.left_counit, obj.right_counit, obj.cocommutativity, obj.copy_coherence,
+            obj.delete_coherence, all_passed=base_passed)
+end
+
+function copy_discard_laws(f, g, h; atol::Real=1e-10, check_markov::Bool=false)
+    return copy_discard_laws(f, g, h, g, h; atol, check_markov)
+end
+
 @theory ThMarkovCategory <: ThMonoidalCategoryWithDiagonals begin
     # Naturality of discard: every morphism preserves normalisation.
     f ⋅ ◊(B) == ◊(A) ⊣ [A::Ob, B::Ob, f::(A → B)]

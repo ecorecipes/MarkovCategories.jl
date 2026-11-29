@@ -18,6 +18,19 @@ axiom that discarding is natural.
 ThMarkovCategory
 FreeMarkovCategory
 evaluate(::MarkovCategories.HomExpr, ::AbstractDict)
+AbstractCopyDiscardOb
+AbstractCopyDiscardHom
+copy_discard_laws
+```
+
+## Determinism, conditionals and d-separation
+
+```@docs
+is_deterministic
+disintegrate
+conditional_kernel
+is_conditionally_independent
+d_separated
 ```
 
 ## The FinStoch instance

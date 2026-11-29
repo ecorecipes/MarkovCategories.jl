@@ -51,8 +51,9 @@ using FiniteKernels: FiniteAxis, FiniteSpace, factors, labels, axis_names, state
                      kernel_matrix, probability, cpt, state, point_mass, dirac, uniform,
                      deterministic, random_kernel, compose_kernel, tensor_kernel,
                      identity_kernel, copy_kernel, discard_kernel, swap_kernel, marginal,
-                     apply, FiniteKernelsError, InvalidAxisError, KernelShapeError,
-                     KernelEntryError, KernelNormalizationError, SpaceMismatchError
+                     apply, invert_kernel, FiniteKernelsError, InvalidAxisError,
+                     KernelShapeError, KernelEntryError, KernelNormalizationError,
+                     SpaceMismatchError
 
 import Catlab.Theories: dom, codom, id, compose, otimes, munit, braid, mcopy, delete,
                         Ob, Hom
@@ -70,7 +71,7 @@ export FiniteKernel, is_normalized, is_stochastic, normalize, assert_normalized,
        random_kernel
 # SPEC section 3.2 names of the operations the `@instance` binds
 export compose_kernel, tensor_kernel, identity_kernel, copy_kernel, discard_kernel,
-       swap_kernel, marginal, apply
+       swap_kernel, marginal, apply, invert_kernel
 # FiniteKernels exceptions: the root, which `UnboundGeneratorError` also subtypes, and every
 # concrete type (test/test_errors.jl checks that none is missing)
 export FiniteKernelsError, InvalidAxisError, KernelShapeError, KernelEntryError,
@@ -79,8 +80,12 @@ export FiniteKernelsError, InvalidAxisError, KernelShapeError, KernelEntryError,
 # Markov-category operations (Catlab generic functions re-exported)
 export dom, codom, id, compose, otimes, munit, braid, mcopy, delete, ⋅, ⊗, Δ, ◊, σ,
        Ob, Hom
-# Theory and free model
+# Theory, copy-discard hooks, and free model
 export ThCopyDiscardCategory, ThMarkovCategory, FreeMarkovCategory, evaluate
+export AbstractCopyDiscardOb, AbstractCopyDiscardHom, copy_discard_laws
+# Determinism, conditionals / disintegration, conditional independence, d-separation
+export is_deterministic, disintegrate, conditional_kernel, is_conditionally_independent,
+       d_separated
 # Exceptions of this layer
 export UnboundGeneratorError
 
@@ -89,5 +94,6 @@ include("errors.jl")
 include("theory.jl")
 include("finstoch_model.jl")
 include("wiring_diagrams.jl")
+include("conditionals.jl")
 
 end # module
