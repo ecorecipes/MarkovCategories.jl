@@ -8,7 +8,7 @@
 # dom/codom all work on kernels. (GATlab attaches a docstring placed here to a
 # generated symbol, so the model is documented in this comment and in the
 # API page instead.)
-@instance ThMarkovCategory{FiniteSpace,FiniteKernel} begin
+@instance ThMarkovCategory{FiniteSpace, FiniteKernel} begin
     dom(k::FiniteKernel) = k.dom
     codom(k::FiniteKernel) = k.codom
 
@@ -51,19 +51,29 @@ function _evaluate(expr::GATExpr, generators::AbstractDict)
     function lookup_ob(e)
         val = _lookup_generator(generators, e)
         val isa FiniteSpace ||
-            throw(ArgumentError("object generator $(repr(first(e))) must be bound to a FiniteSpace, got $(typeof(val))" *
-                                _generator_type_hint(generators, first(e))))
+            throw(
+            ArgumentError(
+                "object generator $(repr(first(e))) must be bound to a FiniteSpace, got $(typeof(val))" *
+                    _generator_type_hint(generators, first(e))
+            )
+        )
         return val
     end
     function eval_ob(ob_expr)
-        return functor((FiniteSpace, FiniteKernel), ob_expr;
-                       terms=Dict(:Ob => lookup_ob))
+        return functor(
+            (FiniteSpace, FiniteKernel), ob_expr;
+            terms = Dict(:Ob => lookup_ob)
+        )
     end
     function lookup_hom(e)
         val = _lookup_generator(generators, e)
         val isa FiniteKernel ||
-            throw(ArgumentError("morphism generator $(repr(first(e))) must be bound to a FiniteKernel, got $(typeof(val))" *
-                                _generator_type_hint(generators, first(e))))
+            throw(
+            ArgumentError(
+                "morphism generator $(repr(first(e))) must be bound to a FiniteKernel, got $(typeof(val))" *
+                    _generator_type_hint(generators, first(e))
+            )
+        )
         expected_dom = eval_ob(dom(e))
         dom(val) == expected_dom ||
             throw(SpaceMismatchError(:evaluate, expected_dom, dom(val)))
@@ -72,8 +82,10 @@ function _evaluate(expr::GATExpr, generators::AbstractDict)
             throw(SpaceMismatchError(:evaluate, expected_codom, codom(val)))
         return val
     end
-    return functor((FiniteSpace, FiniteKernel), expr;
-                   terms=Dict(:Ob => lookup_ob, :Hom => lookup_hom))
+    return functor(
+        (FiniteSpace, FiniteKernel), expr;
+        terms = Dict(:Ob => lookup_ob, :Hom => lookup_hom)
+    )
 end
 
 # Catlab defines `evaluate(f::HomExpr, xs...)` for compiled Julia programs; the
@@ -108,7 +120,7 @@ julia> evaluate(compose(f, delete(Y)), Dict(:X => SX, :Y => SY, :f => k)) ≈ de
 true
 ```
 """
-evaluate(expr::HomExpr, generators::AbstractDict) = _evaluate(expr, generators)
-evaluate(expr::HomExpr, generators::AbstractDict{Symbol}) = _evaluate(expr, generators)
-evaluate(expr::ObExpr, generators::AbstractDict) = _evaluate(expr, generators)
-evaluate(expr::ObExpr, generators::AbstractDict{Symbol}) = _evaluate(expr, generators)
+evaluate(expr::FreeMarkovCategory.Hom, generators::AbstractDict) = _evaluate(expr, generators)
+evaluate(expr::FreeMarkovCategory.Hom, generators::AbstractDict{Symbol}) = _evaluate(expr, generators)
+evaluate(expr::FreeMarkovCategory.Ob, generators::AbstractDict) = _evaluate(expr, generators)
+evaluate(expr::FreeMarkovCategory.Ob, generators::AbstractDict{Symbol}) = _evaluate(expr, generators)

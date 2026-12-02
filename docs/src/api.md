@@ -17,7 +17,7 @@ axiom that discarding is natural.
 ```@docs
 ThMarkovCategory
 FreeMarkovCategory
-evaluate(::MarkovCategories.HomExpr, ::AbstractDict)
+evaluate(::FreeMarkovCategory.Hom, ::AbstractDict)
 AbstractCopyDiscardOb
 AbstractCopyDiscardHom
 copy_discard_laws

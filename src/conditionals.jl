@@ -3,9 +3,9 @@
 # (Fritz 2020, §§10–12; Koller & Friedman 2009, Algorithm 3.1).
 
 using Catlab.WiringDiagrams: WiringDiagram, box, box_ids, wires, input_id, output_id,
-                             input_ports, output_ports
+    input_ports, output_ports
 
-function _cond_eltype(::Type{S}) where {S<:Real}
+function _cond_eltype(::Type{S}) where {S <: Real}
     S <: Rational && return S
     S <: Bool && return Rational{Int}
     S <: Integer && return Rational{promote_type(S, Int)}
@@ -16,11 +16,19 @@ function _check_kernel_entries(k::FiniteKernel, atol::Real)
     for ci in CartesianIndices(k.table)
         v = k.table[ci]
         isfinite(v) ||
-            throw(KernelEntryError("entry of kernel $(k.dom) → $(k.codom) is not finite",
-                                   ci, v))
+            throw(
+            KernelEntryError(
+                "entry of kernel $(k.dom) → $(k.codom) is not finite",
+                ci, v
+            )
+        )
         v < -atol &&
-            throw(KernelEntryError("entry of kernel $(k.dom) → $(k.codom) is negative",
-                                   ci, v))
+            throw(
+            KernelEntryError(
+                "entry of kernel $(k.dom) → $(k.codom) is negative",
+                ci, v
+            )
+        )
     end
     return nothing
 end
@@ -43,12 +51,14 @@ function _resolve_single_axis(::FiniteSpace, x, op::AbstractString)
     return throw(ArgumentError("$op: axis specification must be an Integer or Symbol, got $(typeof(x))"))
 end
 
-function _resolve_axes(space::FiniteSpace, spec::Union{Integer,Symbol}, op::AbstractString)
+function _resolve_axes(space::FiniteSpace, spec::Union{Integer, Symbol}, op::AbstractString)
     return Int[_resolve_single_axis(space, spec, op)]
 end
 
-function _resolve_axes(space::FiniteSpace, spec::Union{AbstractVector,Tuple},
-                       op::AbstractString)
+function _resolve_axes(
+        space::FiniteSpace, spec::Union{AbstractVector, Tuple},
+        op::AbstractString
+    )
     resolved = Int[_resolve_single_axis(space, s, op) for s in spec]
     allunique(resolved) ||
         throw(ArgumentError("$op: duplicate output axis in specification $(collect(spec))"))
@@ -73,7 +83,7 @@ Verify the synthetic Markov-category determinism axiom [Fritz2020](@cite) (§10)
 The second form evaluates a [`FreeMarkovCategory`](@ref) morphism expression in **FinStoch**
 via [`evaluate`](@ref) and checks the same copy-commutation axiom on the resulting kernel.
 """
-function is_deterministic(f::FiniteKernel{T}; atol::Real=1e-12) where {T}
+function is_deterministic(f::FiniteKernel{T}; atol::Real = 1.0e-12) where {T}
     is_stochastic(f; atol) || return false
     X, Y = dom(f), codom(f)
     nx, ny = length(X), length(Y)
@@ -91,7 +101,7 @@ function is_deterministic(f::FiniteKernel{T}; atol::Real=1e-12) where {T}
     return true
 end
 
-function is_deterministic(expr::FreeMarkovCategory.Hom, env::AbstractDict; atol::Real=1e-12)
+function is_deterministic(expr::FreeMarkovCategory.Hom, env::AbstractDict; atol::Real = 1.0e-12)
     return is_deterministic(evaluate(expr, env); atol)
 end
 
@@ -121,7 +131,7 @@ When `joint` has `Integer` or `Rational` entries, both `marginal` and `condition
 exact `Rational` arithmetic. `given_axes` may be an `Integer`, a `Symbol`, or a vector/tuple
 of indices or names (empty for `X = I`).
 """
-function disintegrate(joint::FiniteKernel{S}, given_axes; atol::Real=1e-12) where {S}
+function disintegrate(joint::FiniteKernel{S}, given_axes; atol::Real = 1.0e-12) where {S}
     _check_kernel_entries(joint, atol)
     nc = ndims(joint.codom)
     nd = ndims(joint.dom)
@@ -141,7 +151,7 @@ function disintegrate(joint::FiniteKernel{S}, given_axes; atol::Real=1e-12) wher
     J_xya = reshape(J_perm, nx, ny, na)
 
     M_xa = Matrix{T}(undef, nx, na)
-    K_yax = Array{T,3}(undef, ny, na, nx)
+    K_yax = Array{T, 3}(undef, ny, na, nx)
     unif = one(T) / ny
 
     for a in 1:na, x in 1:nx
@@ -166,9 +176,11 @@ function disintegrate(joint::FiniteKernel{S}, given_axes; atol::Real=1e-12) wher
         end
     end
 
-    p_X = FiniteKernel(A, X, reshape(M_xa, (size(X)..., size(A)...)); check=false)
-    k = FiniteKernel(tensor_space(A, X), Y,
-                     reshape(K_yax, (size(Y)..., size(A)..., size(X)...)); check=false)
+    p_X = FiniteKernel(A, X, reshape(M_xa, (size(X)..., size(A)...)); check = false)
+    k = FiniteKernel(
+        tensor_space(A, X), Y,
+        reshape(K_yax, (size(Y)..., size(A)..., size(X)...)); check = false
+    )
 
     # Verify the exact categorical disintegration equation.
     if big(na)^2 * big(nx)^2 <= 1_000_000
@@ -180,7 +192,7 @@ function disintegrate(joint::FiniteKernel{S}, given_axes; atol::Real=1e-12) wher
         recon_xy = compose_kernel(step1, step2, step3, step4, step5)
         recon_perm = recon_xy.table
     else
-        R_xya = Array{T,3}(undef, nx, ny, na)
+        R_xya = Array{T, 3}(undef, nx, ny, na)
         for a in 1:na, y in 1:ny, x in 1:nx
             R_xya[x, y, a] = M_xa[x, a] * K_yax[y, a, x]
         end
@@ -191,12 +203,14 @@ function disintegrate(joint::FiniteKernel{S}, given_axes; atol::Real=1e-12) wher
     inv_full = Tuple(vcat(inv_out, collect((nc + 1):(nc + nd))))
     recon = permutedims(recon_perm, inv_full)
     tol_check = T <: Rational ? zero(T) : atol
-    verified = all(abs(a - b) <= max(tol_check, atol)
-                   for (a, b) in zip(recon, T.(joint.table))) &&
-               is_stochastic(p_X; atol=max(atol, DEFAULT_ATOL)) &&
-               is_stochastic(k; atol=max(atol, DEFAULT_ATOL))
+    verified = all(
+        abs(a - b) <= max(tol_check, atol)
+            for (a, b) in zip(recon, T.(joint.table))
+    ) &&
+        is_stochastic(p_X; atol = max(atol, DEFAULT_ATOL)) &&
+        is_stochastic(k; atol = max(atol, DEFAULT_ATOL))
 
-    return (; marginal=p_X, conditional=k, verified)
+    return (; marginal = p_X, conditional = k, verified)
 end
 
 """
@@ -205,7 +219,7 @@ end
 Convenience wrapper returning the conditional kernel `k : A ⊗ X → Y` from
 [`disintegrate`](@ref)`(joint, given_axes; atol)`.
 """
-function conditional_kernel(joint::FiniteKernel, given_axes; atol::Real=1e-12)
+function conditional_kernel(joint::FiniteKernel, given_axes; atol::Real = 1.0e-12)
     return disintegrate(joint, given_axes; atol).conditional
 end
 
@@ -230,15 +244,17 @@ is empty, checks unconditional independence `p_{XY} ≈ p_X ⊗ p_Y`.
 `X_axes`, `Y_axes` and `Z_axes` must resolve to pairwise disjoint subsets of the output
 axes of `joint` (specified as indices, `Symbol`s, vectors or tuples).
 """
-function is_conditionally_independent(joint::FiniteKernel{S}, X_axes, Y_axes,
-                                      Z_axes=Int[]; atol::Real=1e-10) where {S}
+function is_conditionally_independent(
+        joint::FiniteKernel{S}, X_axes, Y_axes,
+        Z_axes = Int[]; atol::Real = 1.0e-10
+    ) where {S}
     _check_kernel_entries(joint, atol)
     x_idx = _resolve_axes(joint.codom, X_axes, "is_conditionally_independent")
     y_idx = _resolve_axes(joint.codom, Y_axes, "is_conditionally_independent")
     z_idx = _resolve_axes(joint.codom, Z_axes, "is_conditionally_independent")
 
     if !isempty(intersect(x_idx, y_idx)) || !isempty(intersect(x_idx, z_idx)) ||
-       !isempty(intersect(y_idx, z_idx))
+            !isempty(intersect(y_idx, z_idx))
         throw(ArgumentError("is_conditionally_independent: X_axes, Y_axes, and Z_axes must be pairwise disjoint"))
     end
     (isempty(x_idx) || isempty(y_idx)) && return true
@@ -263,22 +279,34 @@ function is_conditionally_independent(joint::FiniteKernel{S}, X_axes, Y_axes,
     AZ = tensor_space(A, Z)
 
     if big(length(AZ))^3 <= 1_000_000
-        init_az = compose_kernel(copy_kernel(T, A),
-                                 tensor_kernel(identity_kernel(T, A), p_Z))
-        dup_az = compose_kernel(copy_kernel(T, AZ),
-                                tensor_kernel(copy_kernel(T, AZ),
-                                              tensor_kernel(discard_kernel(T, A),
-                                                            identity_kernel(T, Z))))
-        recon = compose_kernel(init_az, dup_az,
-                               tensor_kernel(p_X_given_AZ, p_Y_given_AZ,
-                                             identity_kernel(T, Z)))
+        init_az = compose_kernel(
+            copy_kernel(T, A),
+            tensor_kernel(identity_kernel(T, A), p_Z)
+        )
+        dup_az = compose_kernel(
+            copy_kernel(T, AZ),
+            tensor_kernel(
+                copy_kernel(T, AZ),
+                tensor_kernel(
+                    discard_kernel(T, A),
+                    identity_kernel(T, Z)
+                )
+            )
+        )
+        recon = compose_kernel(
+            init_az, dup_az,
+            tensor_kernel(
+                p_X_given_AZ, p_Y_given_AZ,
+                identity_kernel(T, Z)
+            )
+        )
         recon_table = recon.table
     else
         nx, ny, nz, na = length(X), length(Y), length(Z), length(A)
         P_za = reshape(p_Z.table, nz, na)
         K_xaz = reshape(p_X_given_AZ.table, nx, na, nz)
         K_yaz = reshape(p_Y_given_AZ.table, ny, na, nz)
-        R = Array{T,4}(undef, nx, ny, nz, na)
+        R = Array{T, 4}(undef, nx, ny, nz, na)
         for a in 1:na, z in 1:nz, y in 1:ny, x in 1:nx
             R[x, y, z, a] = P_za[z, a] * K_xaz[x, a, z] * K_yaz[y, a, z]
         end
@@ -293,7 +321,7 @@ end
 
 function _check_acyclic(nodes, parents, children)
     V = eltype(nodes)
-    indeg = Dict{V,Int}(v => length(parents[v]) for v in nodes)
+    indeg = Dict{V, Int}(v => length(parents[v]) for v in nodes)
     queue = V[v for v in nodes if indeg[v] == 0]
     visited = 0
     head = 1
@@ -312,9 +340,11 @@ function _check_acyclic(nodes, parents, children)
 end
 
 # Exact Bayes-ball / Koller & Friedman Algorithm 3.1 (Reachable active trails).
-function _d_separated_dag(nodes::Vector{V}, parents::Dict{V,Vector{V}},
-                          children::Dict{V,Vector{V}}, X_set::Set{V}, Y_set::Set{V},
-                          Z_set::Set{V}) where {V}
+function _d_separated_dag(
+        nodes::Vector{V}, parents::Dict{V, Vector{V}},
+        children::Dict{V, Vector{V}}, X_set::Set{V}, Y_set::Set{V},
+        Z_set::Set{V}
+    ) where {V}
     _check_acyclic(nodes, parents, children)
     X_eff = setdiff(X_set, Z_set)
     Y_eff = setdiff(Y_set, Z_set)
@@ -334,8 +364,8 @@ function _d_separated_dag(nodes::Vector{V}, parents::Dict{V,Vector{V}},
     end
 
     # Phase II: active-trail BFS over (node, direction ∈ {:up, :down}).
-    queue = Tuple{V,Symbol}[(x, :up) for x in X_eff]
-    visited = Set{Tuple{V,Symbol}}()
+    queue = Tuple{V, Symbol}[(x, :up) for x in X_eff]
+    visited = Set{Tuple{V, Symbol}}()
     head = 1
     while head <= length(queue)
         v, dir = queue[head]
@@ -368,7 +398,7 @@ function _d_separated_dag(nodes::Vector{V}, parents::Dict{V,Vector{V}},
     return true
 end
 
-_as_node_list(x::Union{AbstractVector,AbstractSet,Tuple}) = collect(x)
+_as_node_list(x::Union{AbstractVector, AbstractSet, Tuple}) = collect(x)
 _as_node_list(x) = [x]
 
 function _build_dag_from_edges(edge_pairs, extra_nodes)
@@ -378,8 +408,8 @@ function _build_dag_from_edges(edge_pairs, extra_nodes)
         push!(nodes_set, v)
     end
     nodes = collect(nodes_set)
-    parents = Dict{Any,Vector{Any}}(v => Any[] for v in nodes)
-    children = Dict{Any,Vector{Any}}(v => Any[] for v in nodes)
+    parents = Dict{Any, Vector{Any}}(v => Any[] for v in nodes)
+    children = Dict{Any, Vector{Any}}(v => Any[] for v in nodes)
     for (u, v) in edge_pairs
         v in children[u] || push!(children[u], v)
         u in parents[v] || push!(parents[v], u)
@@ -412,25 +442,29 @@ introduce a latent mechanism parent shared by their outputs). `Symbol` arguments
 against outer output port names, outer input port names, or box names; `Integer` arguments
 index outer output ports (or box IDs if the diagram has no outer output ports).
 """
-function d_separated(edges::AbstractVector{<:Pair}, X, Y, Z=())
+function d_separated(edges::AbstractVector{<:Pair}, X, Y, Z = ())
     xs, ys, zs = _as_node_list(X), _as_node_list(Y), _as_node_list(Z)
     pairs = [(first(e), last(e)) for e in edges]
     nodes, parents, children = _build_dag_from_edges(pairs, vcat(xs, ys, zs))
-    return _d_separated_dag(nodes, parents, children, Set{Any}(xs), Set{Any}(ys),
-                            Set{Any}(zs))
+    return _d_separated_dag(
+        nodes, parents, children, Set{Any}(xs), Set{Any}(ys),
+        Set{Any}(zs)
+    )
 end
 
-function d_separated(edges::AbstractVector{<:Tuple{Any,Any}}, X, Y, Z=())
+function d_separated(edges::AbstractVector{<:Tuple{Any, Any}}, X, Y, Z = ())
     xs, ys, zs = _as_node_list(X), _as_node_list(Y), _as_node_list(Z)
     nodes, parents, children = _build_dag_from_edges(edges, vcat(xs, ys, zs))
-    return _d_separated_dag(nodes, parents, children, Set{Any}(xs), Set{Any}(ys),
-                            Set{Any}(zs))
+    return _d_separated_dag(
+        nodes, parents, children, Set{Any}(xs), Set{Any}(ys),
+        Set{Any}(zs)
+    )
 end
 
-function d_separated(adj::AbstractDict, X, Y, Z=())
+function d_separated(adj::AbstractDict, X, Y, Z = ())
     xs, ys, zs = _as_node_list(X), _as_node_list(Y), _as_node_list(Z)
     nodes_set = Set{Any}(keys(adj))
-    edge_pairs = Tuple{Any,Any}[]
+    edge_pairs = Tuple{Any, Any}[]
     for (u, cs) in adj
         for v in cs
             push!(nodes_set, v)
@@ -442,11 +476,13 @@ function d_separated(adj::AbstractDict, X, Y, Z=())
             throw(ArgumentError("d_separated: unknown node $(repr(v)) not in adjacency dictionary"))
     end
     nodes, parents, children = _build_dag_from_edges(edge_pairs, collect(nodes_set))
-    return _d_separated_dag(nodes, parents, children, Set{Any}(xs), Set{Any}(ys),
-                            Set{Any}(zs))
+    return _d_separated_dag(
+        nodes, parents, children, Set{Any}(xs), Set{Any}(ys),
+        Set{Any}(zs)
+    )
 end
 
-function d_separated(adj::AbstractMatrix, X, Y, Z=Int[])
+function d_separated(adj::AbstractMatrix, X, Y, Z = Int[])
     n, m = size(adj)
     n == m ||
         throw(ArgumentError("d_separated: adjacency matrix must be square, got $(size(adj))"))
@@ -458,16 +494,18 @@ function d_separated(adj::AbstractMatrix, X, Y, Z=Int[])
             throw(ArgumentError("d_separated: node index $v out of range 1:$n"))
     end
     nodes = collect(1:n)
-    parents = Dict{Int,Vector{Int}}(i => Int[] for i in 1:n)
-    children = Dict{Int,Vector{Int}}(i => Int[] for i in 1:n)
+    parents = Dict{Int, Vector{Int}}(i => Int[] for i in 1:n)
+    children = Dict{Int, Vector{Int}}(i => Int[] for i in 1:n)
     for u in 1:n, v in 1:n
         if !iszero(adj[u, v])
             push!(children[u], v)
             push!(parents[v], u)
         end
     end
-    return _d_separated_dag(nodes, parents, children, Set{Int}(xs), Set{Int}(ys),
-                            Set{Int}(zs))
+    return _d_separated_dag(
+        nodes, parents, children, Set{Int}(xs), Set{Int}(ys),
+        Set{Int}(zs)
+    )
 end
 
 function _wiring_diagram_dag(wd::WiringDiagram)
@@ -480,14 +518,14 @@ function _wiring_diagram_dag(wd::WiringDiagram)
     # Nodes are tagged tuples: (:port, box_or_in_id, port_idx) for wire sources, and
     # (:latent, b) for boxes with 0 or ≥ 2 outputs (sharing randomness across outputs).
     nodes = Any[]
-    parents = Dict{Any,Vector{Any}}()
-    children = Dict{Any,Vector{Any}}()
+    parents = Dict{Any, Vector{Any}}()
+    children = Dict{Any, Vector{Any}}()
     add_node!(v) =
-        if !haskey(parents, v)
-            push!(nodes, v)
-            parents[v] = Any[]
-            children[v] = Any[]
-        end
+    if !haskey(parents, v)
+        push!(nodes, v)
+        parents[v] = Any[]
+        children[v] = Any[]
+    end
     add_edge!(u, v) = begin
         add_node!(u)
         add_node!(v)
@@ -499,7 +537,7 @@ function _wiring_diagram_dag(wd::WiringDiagram)
         add_node!((:port, in_id, j))
     end
 
-    box_out_count = Dict{Int,Int}()
+    box_out_count = Dict{Int, Int}()
     for b in bids
         n_out = length(output_ports(wd, b))
         box_out_count[b] = n_out
@@ -514,7 +552,7 @@ function _wiring_diagram_dag(wd::WiringDiagram)
     end
 
     # Map each outer output port index to its incoming source variable node(s).
-    outer_out_sources = Dict{Int,Vector{Any}}(k => Any[] for k in eachindex(out_ports))
+    outer_out_sources = Dict{Int, Vector{Any}}(k => Any[] for k in eachindex(out_ports))
     for w in wires(wd)
         src_node = (:port, w.source.box, w.source.port)
         add_node!(src_node)
@@ -537,7 +575,7 @@ function _resolve_wd_node(wd::WiringDiagram, spec::Symbol, outer_out_sources, bo
 
     out_matches = findall(==(spec), out_ports)
     if !isempty(out_matches)
-        srcs = unique(reduce(vcat, (outer_out_sources[k] for k in out_matches); init=Any[]))
+        srcs = unique(reduce(vcat, (outer_out_sources[k] for k in out_matches); init = Any[]))
         length(srcs) == 1 && return only(srcs)
         isempty(srcs) &&
             throw(ArgumentError("d_separated: outer output port $(repr(spec)) has no incoming wire"))
@@ -562,8 +600,10 @@ function _resolve_wd_node(wd::WiringDiagram, spec::Symbol, outer_out_sources, bo
     return throw(ArgumentError("d_separated: unknown port or box $(repr(spec)) in wiring diagram"))
 end
 
-function _resolve_wd_node(wd::WiringDiagram, spec::Integer, outer_out_sources,
-                          box_out_count)
+function _resolve_wd_node(
+        wd::WiringDiagram, spec::Integer, outer_out_sources,
+        box_out_count
+    )
     out_ports = output_ports(wd)
     if !isempty(out_ports)
         1 <= spec <= length(out_ports) ||
@@ -582,7 +622,7 @@ function _resolve_wd_node(::WiringDiagram, spec, _, _)
     return throw(ArgumentError("d_separated: wiring-diagram node selector must be a Symbol or Integer, got $(typeof(spec))"))
 end
 
-function d_separated(wd::WiringDiagram, X, Y, Z=Symbol[])
+function d_separated(wd::WiringDiagram, X, Y, Z = Symbol[])
     nodes, parents, children, outer_out_sources, box_out_count = _wiring_diagram_dag(wd)
     resolve(s) = _resolve_wd_node(wd, s, outer_out_sources, box_out_count)
     X_set = Set{Any}(resolve(s) for s in _as_node_list(X))

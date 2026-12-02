@@ -1,7 +1,7 @@
 using GATlab: getvalue, AlgAxiom
 using MarkovCategories: show_latex, show_unicode
 using Catlab.WiringDiagrams: WiringDiagram, to_wiring_diagram, boxes, nboxes,
-                             input_ports, output_ports
+    input_ports, output_ports
 
 function count_axioms(theory_module)
     theory = theory_module.Meta.theory
@@ -19,7 +19,7 @@ end
         @test count_axioms(ThMarkovCategory) == count_axioms(ThCopyDiscardCategory) + 1
         # Copy naturality is not an axiom: the Markov theory is not cartesian.
         @test count_axioms(MarkovCategories.ThCartesianCategory) >
-              count_axioms(ThMarkovCategory)
+            count_axioms(ThMarkovCategory)
         @test occursin("delete", sprint(show, ThMarkovCategory.Meta.theory))
     end
 
@@ -123,14 +123,18 @@ end
         fanout = compose(mcopy(X), otimes(f, h))
         @test evaluate(fanout, gens2) ≈ compose(mcopy(SX), otimes(k, m))
         # Generator-keyed dictionaries work as well as name-keyed ones.
-        gens_expr = Dict{Any,Any}(X => SX, Y => SY, Z => SZ, f => k, g => l)
+        gens_expr = Dict{Any, Any}(X => SX, Y => SY, Z => SZ, f => k, g => l)
         @test evaluate(chain, gens_expr) ≈ compose(k, l)
         @test evaluate(otimes(X, Z), gens_expr) == otimes(SX, SZ)
         # Missing generators are reported by name.
-        @test_throws UnboundGeneratorError evaluate(chain,
-                                                    Dict(:X => SX, :Y => SY, :f => k))
-        @test_throws UnboundGeneratorError evaluate(chain,
-                                                    Dict{Any,Any}(X => SX, Y => SY, f => k))
+        @test_throws UnboundGeneratorError evaluate(
+            chain,
+            Dict(:X => SX, :Y => SY, :f => k)
+        )
+        @test_throws UnboundGeneratorError evaluate(
+            chain,
+            Dict{Any, Any}(X => SX, Y => SY, f => k)
+        )
         err = try
             evaluate(chain, Dict(:X => SX, :Y => SY, :f => k))
         catch e
@@ -145,20 +149,34 @@ end
         # Generator domain/codomain validation even on a single morphism generator.
         wrong_dom = random_kernel(rng, SZ, SY)
         wrong_codom = random_kernel(rng, SX, SZ)
-        @test_throws SpaceMismatchError evaluate(f,
-                                                 Dict(:X => SX, :Y => SY, :f => wrong_dom))
-        @test_throws SpaceMismatchError evaluate(f,
-                                                 Dict(:X => SX, :Y => SY,
-                                                      :f => wrong_codom))
-        @test_throws SpaceMismatchError evaluate(f,
-                                                 Dict{Any,Any}(X => SX, Y => SY,
-                                                               f => wrong_dom))
+        @test_throws SpaceMismatchError evaluate(
+            f,
+            Dict(:X => SX, :Y => SY, :f => wrong_dom)
+        )
+        @test_throws SpaceMismatchError evaluate(
+            f,
+            Dict(
+                :X => SX, :Y => SY,
+                :f => wrong_codom
+            )
+        )
+        @test_throws SpaceMismatchError evaluate(
+            f,
+            Dict{Any, Any}(
+                X => SX, Y => SY,
+                f => wrong_dom
+            )
+        )
         # A composite whose kernels would compose numerically, but g's codomain
         # disagrees with Z.
         wrong_g_codom = random_kernel(rng, SY, SX)
-        @test_throws SpaceMismatchError evaluate(chain,
-                                                 Dict(:X => SX, :Y => SY, :Z => SZ,
-                                                      :f => k, :g => wrong_g_codom))
+        @test_throws SpaceMismatchError evaluate(
+            chain,
+            Dict(
+                :X => SX, :Y => SY, :Z => SZ,
+                :f => k, :g => wrong_g_codom
+            )
+        )
 
         # Wrong-type generator bindings and :Ob/:Hom Symbol collisions are rejected.
         @test_throws ArgumentError evaluate(X, Dict(:X => k))
@@ -168,7 +186,7 @@ end
         @test_throws ArgumentError evaluate(same_name_hom, Dict(:X => SX))
         @test_throws ArgumentError evaluate(same_name_hom, Dict(:X => k_xx))
         # Expression keys disambiguate an object and a morphism sharing a Symbol.
-        @test evaluate(same_name_hom, Dict{Any,Any}(X => SX, same_name_hom => k_xx)) ≈ k_xx
+        @test evaluate(same_name_hom, Dict{Any, Any}(X => SX, same_name_hom => k_xx)) ≈ k_xx
     end
 
     @testset "Markov category laws in FinStoch" begin
@@ -197,19 +215,21 @@ end
 
         # Interchange law.
         @test compose(otimes(f, f2), otimes(g, g2)) ≈
-              otimes(compose(f, g), compose(f2, g2))
+            otimes(compose(f, g), compose(f2, g2))
 
         # Commutative comonoid laws (coassociativity, counitality, cocommutativity).
         @test compose(mcopy(X), otimes(mcopy(X), id(X))) ≈
-              compose(mcopy(X), otimes(id(X), mcopy(X)))
+            compose(mcopy(X), otimes(id(X), mcopy(X)))
         @test compose(mcopy(X), otimes(delete(X), id(X))) ≈ id(X)
         @test compose(mcopy(X), otimes(id(X), delete(X))) ≈ id(X)
         @test compose(mcopy(X), braid(X, X)) ≈ mcopy(X)
 
         # Coherence of copy and delete with tensor product.
         @test mcopy(otimes(X, Y)) ≈
-              compose(otimes(mcopy(X), mcopy(Y)),
-                      otimes(id(X), braid(X, Y), id(Y)))
+            compose(
+            otimes(mcopy(X), mcopy(Y)),
+            otimes(id(X), braid(X, Y), id(Y))
+        )
         @test delete(otimes(X, Y)) ≈ otimes(delete(X), delete(Y))
 
         # Naturality of discard (Markov axiom) and non-naturality of copy.

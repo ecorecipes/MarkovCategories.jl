@@ -1,65 +1,69 @@
 using Catlab: @instance
 using Catlab.WiringDiagrams: WiringDiagram, to_wiring_diagram, add_box!, add_wire!, Box,
-                             input_id, output_id
+    input_id, output_id
 
 module _MiniRewardCD
-using Catlab: @instance
-using MarkovCategories
-import MarkovCategories: dom, codom, id, compose, otimes, munit, braid, mcopy, delete
+    using Catlab: @instance
+    using MarkovCategories
+    import MarkovCategories: dom, codom, id, compose, otimes, munit, braid, mcopy, delete
 
-struct MiniRewardOb <: AbstractCopyDiscardOb
-    space::FiniteSpace
-end
-Base.:(==)(a::MiniRewardOb, b::MiniRewardOb) = a.space == b.space
+    struct MiniRewardOb <: AbstractCopyDiscardOb
+        space::FiniteSpace
+    end
+    Base.:(==)(a::MiniRewardOb, b::MiniRewardOb) = a.space == b.space
 
-struct MiniRewardHom <: AbstractCopyDiscardHom
-    kernel::FiniteKernel
-    reward::Array{Float64}
-end
-function Base.isapprox(a::MiniRewardHom, b::MiniRewardHom; kwargs...)
-    return isapprox(a.kernel, b.kernel; kwargs...) &&
-           size(a.reward) == size(b.reward) &&
-           isapprox(a.reward, b.reward; kwargs...)
-end
+    struct MiniRewardHom <: AbstractCopyDiscardHom
+        kernel::FiniteKernel
+        reward::Array{Float64}
+    end
+    function Base.isapprox(a::MiniRewardHom, b::MiniRewardHom; kwargs...)
+        return isapprox(a.kernel, b.kernel; kwargs...) &&
+            size(a.reward) == size(b.reward) &&
+            isapprox(a.reward, b.reward; kwargs...)
+    end
 
-_rk(r::MiniRewardHom) = FiniteKernel(r.kernel.dom, r.kernel.codom, r.reward; check=false)
+    _rk(r::MiniRewardHom) = FiniteKernel(r.kernel.dom, r.kernel.codom, r.reward; check = false)
 
-@instance ThCopyDiscardCategory{MiniRewardOb,MiniRewardHom} begin
-    dom(r::MiniRewardHom) = MiniRewardOb(r.kernel.dom)
-    codom(r::MiniRewardHom) = MiniRewardOb(r.kernel.codom)
-    id(X::MiniRewardOb) = MiniRewardHom(identity_kernel(X.space),
-                                        zeros(Float64,
-                                              size(identity_kernel(X.space).table)))
-    function compose(a::MiniRewardHom, b::MiniRewardHom)
-        K = compose_kernel(a.kernel, b.kernel)
-        W = compose_kernel(_rk(a), b.kernel).table .+
-            compose_kernel(a.kernel, _rk(b)).table
-        return MiniRewardHom(K, W)
+    @instance ThCopyDiscardCategory{MiniRewardOb, MiniRewardHom} begin
+        dom(r::MiniRewardHom) = MiniRewardOb(r.kernel.dom)
+        codom(r::MiniRewardHom) = MiniRewardOb(r.kernel.codom)
+        id(X::MiniRewardOb) = MiniRewardHom(
+            identity_kernel(X.space),
+            zeros(
+                Float64,
+                size(identity_kernel(X.space).table)
+            )
+        )
+        function compose(a::MiniRewardHom, b::MiniRewardHom)
+            K = compose_kernel(a.kernel, b.kernel)
+            W = compose_kernel(_rk(a), b.kernel).table .+
+                compose_kernel(a.kernel, _rk(b)).table
+            return MiniRewardHom(K, W)
+        end
+        otimes(X::MiniRewardOb, Y::MiniRewardOb) = MiniRewardOb(tensor_space(X.space, Y.space))
+        function otimes(a::MiniRewardHom, b::MiniRewardHom)
+            K = tensor_kernel(a.kernel, b.kernel)
+            W = tensor_kernel(_rk(a), b.kernel).table .+
+                tensor_kernel(a.kernel, _rk(b)).table
+            return MiniRewardHom(K, W)
+        end
+        munit(::Type{MiniRewardOb}) = MiniRewardOb(FiniteSpace())
+        function braid(X::MiniRewardOb, Y::MiniRewardOb)
+            K = swap_kernel(X.space, Y.space)
+            return MiniRewardHom(K, zeros(Float64, size(K.table)))
+        end
+        function mcopy(X::MiniRewardOb)
+            K = copy_kernel(X.space)
+            return MiniRewardHom(K, zeros(Float64, size(K.table)))
+        end
+        function delete(X::MiniRewardOb)
+            K = discard_kernel(X.space)
+            return MiniRewardHom(K, zeros(Float64, size(K.table)))
+        end
     end
-    otimes(X::MiniRewardOb, Y::MiniRewardOb) = MiniRewardOb(tensor_space(X.space, Y.space))
-    function otimes(a::MiniRewardHom, b::MiniRewardHom)
-        K = tensor_kernel(a.kernel, b.kernel)
-        W = tensor_kernel(_rk(a), b.kernel).table .+
-            tensor_kernel(a.kernel, _rk(b)).table
-        return MiniRewardHom(K, W)
+    function otimes(a::MiniRewardHom, b::MiniRewardHom, cs::MiniRewardHom...)
+        return foldl(otimes, (b, cs...); init = a)
     end
-    munit(::Type{MiniRewardOb}) = MiniRewardOb(FiniteSpace())
-    function braid(X::MiniRewardOb, Y::MiniRewardOb)
-        K = swap_kernel(X.space, Y.space)
-        return MiniRewardHom(K, zeros(Float64, size(K.table)))
-    end
-    function mcopy(X::MiniRewardOb)
-        K = copy_kernel(X.space)
-        return MiniRewardHom(K, zeros(Float64, size(K.table)))
-    end
-    function delete(X::MiniRewardOb)
-        K = discard_kernel(X.space)
-        return MiniRewardHom(K, zeros(Float64, size(K.table)))
-    end
-end
-function otimes(a::MiniRewardHom, b::MiniRewardHom, cs::MiniRewardHom...)
-    return foldl(otimes, (b, cs...); init=a)
-end
 end # module
 
 @testset "conditionals, determinism and d-separation" begin
@@ -86,13 +90,13 @@ end # module
         @test !is_deterministic(uniform(SX))
 
         # Exact Rational deterministic kernel with atol = 0
-        det_rat = FiniteKernel(SX, SZ, Rational{Int}[1//1 0//1; 0//1 1//1])
-        stoch_rat = FiniteKernel(SX, SZ, Rational{Int}[1//2 0//1; 1//2 1//1])
-        @test is_deterministic(det_rat; atol=0)
-        @test !is_deterministic(stoch_rat; atol=0)
+        det_rat = FiniteKernel(SX, SZ, Rational{Int}[1 // 1 0 // 1; 0 // 1 1 // 1])
+        stoch_rat = FiniteKernel(SX, SZ, Rational{Int}[1 // 2 0 // 1; 1 // 2 1 // 1])
+        @test is_deterministic(det_rat; atol = 0)
+        @test !is_deterministic(stoch_rat; atol = 0)
 
         # Unnormalized / zero-column kernel built with check=false is NOT deterministic
-        zero_col = FiniteKernel(SX, SZ, [1.0 0.0; 0.0 0.0]; check=false)
+        zero_col = FiniteKernel(SX, SZ, [1.0 0.0; 0.0 0.0]; check = false)
         @test !is_deterministic(zero_col)
 
         # Symbolic FreeMarkovCategory.Hom expressions
@@ -111,11 +115,13 @@ end # module
         @test is_deterministic(compose(f, delete(Y)), env_stoch)
 
         # Agreement with direct evaluation of the symbolic copy-commutation axiom
-        for (expr, env) in ((expr_chain, env_det), (expr_chain, env_stoch),
-                            (expr_fanout, env_det), (expr_fanout, env_stoch))
+        for (expr, env) in (
+                (expr_chain, env_det), (expr_chain, env_stoch),
+                (expr_fanout, env_det), (expr_fanout, env_stoch),
+            )
             lhs = evaluate(compose(expr, mcopy(codom(expr))), env)
             rhs = evaluate(compose(mcopy(dom(expr)), otimes(expr, expr)), env)
-            @test is_deterministic(expr, env) == isapprox(lhs, rhs; atol=1e-12)
+            @test is_deterministic(expr, env) == isapprox(lhs, rhs; atol = 1.0e-12)
         end
     end
 
@@ -127,10 +133,14 @@ end # module
         SA = FiniteSpace(:A, [:a0, :a1])
 
         # 1. Exact Rational joint state I → X ⊗ Y
-        joint_rat = FiniteKernel(FiniteSpace(), SX ⊗ SY,
-                                 Rational{Int}[1//6 1//12 1//4;
-                                               1//6 1//6 1//6])
-        res = disintegrate(joint_rat, :X; atol=0)
+        joint_rat = FiniteKernel(
+            FiniteSpace(), SX ⊗ SY,
+            Rational{Int}[
+                1 // 6 1 // 12 1 // 4;
+                1 // 6 1 // 6 1 // 6
+            ]
+        )
+        res = disintegrate(joint_rat, :X; atol = 0)
         @test res.verified
         @test eltype(res.marginal) === Rational{Int}
         @test eltype(res.conditional) === Rational{Int}
@@ -140,34 +150,42 @@ end # module
         @test probability(res.conditional, :y0, :x0) == 1 // 3
         @test probability(res.conditional, :y1, :x0) == 1 // 6
         @test probability(res.conditional, :y2, :x0) == 1 // 2
-        @test conditional_kernel(joint_rat, :X; atol=0) == res.conditional
+        @test conditional_kernel(joint_rat, :X; atol = 0) == res.conditional
         # Exact categorical disintegration equation: p_X ⋅ Δ_X ⋅ (id_X ⊗ k) == joint
-        recon = compose(res.marginal, copy_kernel(Rational{Int}, SX),
-                        otimes(identity_kernel(Rational{Int}, SX), res.conditional))
+        recon = compose(
+            res.marginal, copy_kernel(Rational{Int}, SX),
+            otimes(identity_kernel(Rational{Int}, SX), res.conditional)
+        )
         @test recon == joint_rat
 
         # Conditioning on non-first axis (:Y)
-        res_y = disintegrate(joint_rat, :Y; atol=0)
+        res_y = disintegrate(joint_rat, :Y; atol = 0)
         @test res_y.verified
         @test dom(res_y.conditional) == SY && codom(res_y.conditional) == SX
         @test probability(res_y.conditional, :x0, :y0) == 1 // 2
         @test probability(res_y.conditional, :x1, :y1) == 2 // 3
 
         # 2. Zero-measure columns: uniform fallback preserves stochasticity and exact Rationals
-        zero_joint = FiniteKernel(FiniteSpace(), SX ⊗ SY,
-                                  Rational{Int}[1//3 2//3 0//1;
-                                                0//1 0//1 0//1])
-        res_z = disintegrate(zero_joint, :X; atol=0)
+        zero_joint = FiniteKernel(
+            FiniteSpace(), SX ⊗ SY,
+            Rational{Int}[
+                1 // 3 2 // 3 0 // 1;
+                0 // 1 0 // 1 0 // 1
+            ]
+        )
+        res_z = disintegrate(zero_joint, :X; atol = 0)
         @test res_z.verified
-        @test is_stochastic(res_z.conditional; atol=0)
+        @test is_stochastic(res_z.conditional; atol = 0)
         @test eltype(res_z.conditional) === Rational{Int}
         # On zero-measure :x1, conditional falls back to uniform 1//3 over SY
         for y in (:y0, :y1, :y2)
             @test probability(res_z.conditional, y, :x1) == 1 // 3
         end
         # Disintegration still reconstructs the zero-measure row exactly
-        recon_z = compose(res_z.marginal, copy_kernel(Rational{Int}, SX),
-                          otimes(identity_kernel(Rational{Int}, SX), res_z.conditional))
+        recon_z = compose(
+            res_z.marginal, copy_kernel(Rational{Int}, SX),
+            otimes(identity_kernel(Rational{Int}, SX), res_z.conditional)
+        )
         @test recon_z == zero_joint
 
         # 3. General parametrised kernel f : A → X ⊗ Y (non-unit domain!)
@@ -177,11 +195,13 @@ end # module
         @test dom(dis_gen.marginal) == SA && codom(dis_gen.marginal) == SX
         @test dom(dis_gen.conditional) == SA ⊗ SX && codom(dis_gen.conditional) == SY
         # Check full categorical disintegration equation directly
-        recon_gen = compose(mcopy(SA),
-                            otimes(id(SA), dis_gen.marginal),
-                            otimes(id(SA), mcopy(SX)),
-                            otimes(braid(SA, SX), id(SX)),
-                            otimes(id(SX), dis_gen.conditional))
+        recon_gen = compose(
+            mcopy(SA),
+            otimes(id(SA), dis_gen.marginal),
+            otimes(id(SA), mcopy(SX)),
+            otimes(braid(SA, SX), id(SX)),
+            otimes(id(SX), dis_gen.conditional)
+        )
         @test recon_gen ≈ f_gen
 
         # 4. 3-way joint with multiple / reversed given axes, empty axes, all axes
@@ -192,7 +212,7 @@ end # module
         dis_empty = disintegrate(p3, Symbol[])
         @test dis_empty.verified
         @test dom(dis_empty.conditional) == FiniteSpace() &&
-              codom(dis_empty.conditional) == SX ⊗ SY ⊗ SZ
+            codom(dis_empty.conditional) == SX ⊗ SY ⊗ SZ
         @test dis_empty.conditional ≈ p3
         dis_all = disintegrate(p3, [1, 2, 3])
         @test dis_all.verified
@@ -226,20 +246,28 @@ end # module
         k_zy = cpt([factors(SZ)[1]], factors(SY)[1], [0.85 0.15; 0.1 0.9])
         k_zx = cpt([factors(SZ)[1]], factors(SX)[1], [0.9 0.1; 0.2 0.8])
         # Collider Z = noisy XOR of X and Y
-        k_xy_z = cpt([factors(SX)[1], factors(SY)[1]], factors(SZ)[1],
-                     reshape([0.95, 0.1, 0.1, 0.95, 0.05, 0.9, 0.9, 0.05], 2, 2, 2))
+        k_xy_z = cpt(
+            [factors(SX)[1], factors(SY)[1]], factors(SZ)[1],
+            reshape([0.95, 0.1, 0.1, 0.95, 0.05, 0.9, 0.9, 0.05], 2, 2, 2)
+        )
         k_zw = cpt([factors(SZ)[1]], factors(SW)[1], [0.9 0.1; 0.1 0.9])
 
         # 1. Chain: X → Z → Y
         h_pX = Hom(:pX, I, X)
         h_xz = Hom(:k_xz, X, Z)
         h_zy = Hom(:k_zy, Z, Y)
-        chain_expr = compose(h_pX, mcopy(X),
-                             otimes(id(X), compose(h_xz, mcopy(Z), otimes(id(Z), h_zy))))
+        chain_expr = compose(
+            h_pX, mcopy(X),
+            otimes(id(X), compose(h_xz, mcopy(Z), otimes(id(Z), h_zy)))
+        )
         chain_wd = to_wiring_diagram(chain_expr)
-        chain_joint = evaluate(chain_expr,
-                               Dict(:X => SX, :Y => SY, :Z => SZ, :pX => pX, :k_xz => k_xz,
-                                    :k_zy => k_zy))
+        chain_joint = evaluate(
+            chain_expr,
+            Dict(
+                :X => SX, :Y => SY, :Z => SZ, :pX => pX, :k_xz => k_xz,
+                :k_zy => k_zy
+            )
+        )
         @test !d_separated(chain_wd, :X, :Y, Symbol[])
         @test d_separated(chain_wd, :X, :Y, :Z)
         @test !is_conditionally_independent(chain_joint, :X, :Y, Symbol[])
@@ -251,12 +279,18 @@ end # module
         # 2. Fork: X ← Z → Y
         h_pZ = Hom(:pZ, I, Z)
         h_zx = Hom(:k_zx, Z, X)
-        fork_expr = compose(h_pZ, mcopy(Z),
-                            otimes(h_zx, compose(mcopy(Z), otimes(id(Z), h_zy))))
+        fork_expr = compose(
+            h_pZ, mcopy(Z),
+            otimes(h_zx, compose(mcopy(Z), otimes(id(Z), h_zy)))
+        )
         fork_wd = to_wiring_diagram(fork_expr)
-        fork_joint = evaluate(fork_expr,
-                              Dict(:X => SX, :Y => SY, :Z => SZ, :pZ => pZ, :k_zx => k_zx,
-                                   :k_zy => k_zy))
+        fork_joint = evaluate(
+            fork_expr,
+            Dict(
+                :X => SX, :Y => SY, :Z => SZ, :pZ => pZ, :k_zx => k_zx,
+                :k_zy => k_zy
+            )
+        )
         @test !d_separated(fork_wd, :X, :Y, Symbol[])
         @test d_separated(fork_wd, :X, :Y, :Z)
         @test !is_conditionally_independent(fork_joint, :X, :Y, Symbol[])
@@ -271,15 +305,23 @@ end # module
         h_pY = Hom(:pY, I, Y)
         h_col = Hom(:k_col, X ⊗ Y, Z)
         h_zw = Hom(:k_zw, Z, W)
-        col_expr = compose(otimes(h_pX, h_pY),
-                           otimes(mcopy(X), mcopy(Y)),
-                           otimes(id(X), braid(X, Y), id(Y)),
-                           otimes(id(X), id(Y),
-                                  compose(h_col, mcopy(Z), otimes(id(Z), h_zw))))
+        col_expr = compose(
+            otimes(h_pX, h_pY),
+            otimes(mcopy(X), mcopy(Y)),
+            otimes(id(X), braid(X, Y), id(Y)),
+            otimes(
+                id(X), id(Y),
+                compose(h_col, mcopy(Z), otimes(id(Z), h_zw))
+            )
+        )
         col_wd = to_wiring_diagram(col_expr)
-        col_joint = evaluate(col_expr,
-                             Dict(:X => SX, :Y => SY, :Z => SZ, :W => SW, :pX => pX,
-                                  :pY => pY, :k_col => k_xy_z, :k_zw => k_zw))
+        col_joint = evaluate(
+            col_expr,
+            Dict(
+                :X => SX, :Y => SY, :Z => SZ, :W => SW, :pX => pX,
+                :pY => pY, :k_col => k_xy_z, :k_zw => k_zw
+            )
+        )
         # Unconditioned: X ⊥ Y
         @test d_separated(col_wd, :X, :Y, Symbol[])
         @test is_conditionally_independent(col_joint, :X, :Y, Symbol[])
@@ -296,15 +338,17 @@ end # module
         # 4. Randomised soundness check across random FinStoch parameterisations:
         #    graphical d_separated ⟹ numerical is_conditionally_independent
         for trial in 1:5
-            env_r = Dict(:X => SX, :Y => SY, :Z => SZ, :W => SW,
-                         :pX => random_kernel(rng, FiniteSpace(), SX),
-                         :pY => random_kernel(rng, FiniteSpace(), SY),
-                         :pZ => random_kernel(rng, FiniteSpace(), SZ),
-                         :k_xz => random_kernel(rng, SX, SZ),
-                         :k_zx => random_kernel(rng, SZ, SX),
-                         :k_zy => random_kernel(rng, SZ, SY),
-                         :k_col => random_kernel(rng, SX ⊗ SY, SZ),
-                         :k_zw => random_kernel(rng, SZ, SW))
+            env_r = Dict(
+                :X => SX, :Y => SY, :Z => SZ, :W => SW,
+                :pX => random_kernel(rng, FiniteSpace(), SX),
+                :pY => random_kernel(rng, FiniteSpace(), SY),
+                :pZ => random_kernel(rng, FiniteSpace(), SZ),
+                :k_xz => random_kernel(rng, SX, SZ),
+                :k_zx => random_kernel(rng, SZ, SX),
+                :k_zy => random_kernel(rng, SZ, SY),
+                :k_col => random_kernel(rng, SX ⊗ SY, SZ),
+                :k_zw => random_kernel(rng, SZ, SW)
+            )
             @test is_conditionally_independent(evaluate(chain_expr, env_r), :X, :Y, :Z)
             @test is_conditionally_independent(evaluate(fork_expr, env_r), :X, :Y, :Z)
             @test is_conditionally_independent(evaluate(col_expr, env_r), :X, :Y, Symbol[])
@@ -323,11 +367,13 @@ end # module
         k_az_y = random_kernel(rng, SA ⊗ SZ, SY)
         # Build A → X ⊗ Y ⊗ Z where X ⊥ Y | (A, Z)
         AZ = SA ⊗ SZ
-        f_ci = compose(mcopy(SA),
-                       otimes(id(SA), k_az),
-                       mcopy(AZ),
-                       otimes(mcopy(AZ), otimes(delete(SA), id(SZ))),
-                       otimes(k_az_x, k_az_y, id(SZ)))
+        f_ci = compose(
+            mcopy(SA),
+            otimes(id(SA), k_az),
+            mcopy(AZ),
+            otimes(mcopy(AZ), otimes(delete(SA), id(SZ))),
+            otimes(k_az_x, k_az_y, id(SZ))
+        )
         @test is_conditionally_independent(f_ci, :X, :Y, :Z)
 
         # Overlap error check
@@ -338,8 +384,8 @@ end # module
 
         # Exact Rational conditional independence
         p_indep_rat = state(SX, Rational{Int}[1 // 3, 2 // 3]) ⊗
-                      state(SY, Rational{Int}[1 // 4, 3 // 4])
-        @test is_conditionally_independent(p_indep_rat, :X, :Y, Symbol[]; atol=0)
+            state(SY, Rational{Int}[1 // 4, 3 // 4])
+        @test is_conditionally_independent(p_indep_rat, :X, :Y, Symbol[]; atol = 0)
     end
 
     @testset "d_separated on general DAG representations" begin
@@ -366,10 +412,12 @@ end # module
         @test_throws ArgumentError d_separated(adj_dict, :X, :Unknown, :Z)
 
         # Adjacency Matrix (1 → 2 → 3 and 1 → 4 → 3)
-        A = [0 1 0 1;
-             0 0 1 0;
-             0 0 0 0;
-             0 0 1 0]
+        A = [
+            0 1 0 1;
+            0 0 1 0;
+            0 0 0 0;
+            0 0 1 0
+        ]
         @test !d_separated(A, 1, 3, Int[])
         @test !d_separated(A, 1, 3, 2)
         @test d_separated(A, 1, 3, [2, 4])
@@ -393,7 +441,7 @@ end # module
         f = random_kernel(rng, SX, SY)
         g = random_kernel(rng, SY, SZ)
         h = random_kernel(rng, SZ, SW)
-        laws_finstoch = copy_discard_laws(f, g, h; check_markov=true)
+        laws_finstoch = copy_discard_laws(f, g, h; check_markov = true)
         @test laws_finstoch.all_passed
         @test laws_finstoch.discard_naturality
 
@@ -412,22 +460,16 @@ end # module
         laws_cd = copy_discard_laws(rf, rg, rh)
         @test laws_cd.all_passed
         # Discard is NOT natural when rewards are nonzero!
-        laws_cd_markov = copy_discard_laws(rf, rg, rh; check_markov=true)
+        laws_cd_markov = copy_discard_laws(rf, rg, rh; check_markov = true)
         @test !laws_cd_markov.discard_naturality
         @test !laws_cd_markov.all_passed
 
         # Zero-reward morphisms DO satisfy discard naturality
         rf0 = _MiniRewardCD.MiniRewardHom(f, zeros(size(f.table)))
-        @test copy_discard_laws(rf0, rg, rh; check_markov=true).discard_naturality
+        @test copy_discard_laws(rf0, rg, rh; check_markov = true).discard_naturality
     end
 
     @testset "no method ambiguities" begin
-        # Exclude GATlab's upstream `@symbolic_model`-generated `Hom(value, dom, codom)`
-        # constructor against Catlab's `Hom(x::Category, args...)`.
-        own_ambs = filter(Test.detect_ambiguities(MarkovCategories)) do (m1, m2)
-            return any(m -> m.module === MarkovCategories &&
-                           !occursin("SymbolicModels.jl", string(m.file)), (m1, m2))
-        end
-        @test isempty(own_ambs)
+        @test isempty(Test.detect_ambiguities(MarkovCategories; recursive = true))
     end
 end

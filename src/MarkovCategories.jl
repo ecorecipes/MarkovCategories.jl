@@ -46,46 +46,46 @@ using GATlab
 # implicit exports of `using Catlab`, so a name that both packages happen to export
 # (`labels`, `state`, ...) resolves to the FiniteKernels one here and downstream.
 using FiniteKernels: FiniteAxis, FiniteSpace, factors, labels, axis_names, state_index,
-                     joint_states, tensor_space, DEFAULT_ATOL, FiniteKernel,
-                     is_normalized, is_stochastic, normalize, assert_normalized,
-                     kernel_matrix, probability, cpt, state, point_mass, dirac, uniform,
-                     deterministic, random_kernel, compose_kernel, tensor_kernel,
-                     identity_kernel, copy_kernel, discard_kernel, swap_kernel, marginal,
-                     apply, invert_kernel, FiniteKernelsError, InvalidAxisError,
-                     KernelShapeError, KernelEntryError, KernelNormalizationError,
-                     SpaceMismatchError
+    joint_states, tensor_space, DEFAULT_ATOL, FiniteKernel,
+    is_normalized, is_stochastic, normalize, assert_normalized,
+    kernel_matrix, probability, cpt, state, point_mass, dirac, uniform,
+    deterministic, random_kernel, compose_kernel, tensor_kernel,
+    identity_kernel, copy_kernel, discard_kernel, swap_kernel, marginal,
+    apply, invert_kernel, FiniteKernelsError, InvalidAxisError,
+    KernelShapeError, KernelEntryError, KernelNormalizationError,
+    SpaceMismatchError
 
 import Catlab.Theories: dom, codom, id, compose, otimes, munit, braid, mcopy, delete,
-                        Ob, Hom
+    Ob, Hom
 import Catlab: evaluate
 
 # Re-exported FiniteKernels names, so that `using MarkovCategories` gives the
 # whole kernel API alongside the categorical one.
 # Spaces
 export FiniteAxis, FiniteSpace, factors, labels, axis_names, state_index, joint_states,
-       tensor_space
+    tensor_space
 # Kernels
 export DEFAULT_ATOL
 export FiniteKernel, is_normalized, is_stochastic, normalize, assert_normalized,
-       kernel_matrix, probability, cpt, state, point_mass, dirac, uniform, deterministic,
-       random_kernel
+    kernel_matrix, probability, cpt, state, point_mass, dirac, uniform, deterministic,
+    random_kernel
 # SPEC section 3.2 names of the operations the `@instance` binds
 export compose_kernel, tensor_kernel, identity_kernel, copy_kernel, discard_kernel,
-       swap_kernel, marginal, apply, invert_kernel
+    swap_kernel, marginal, apply, invert_kernel
 # FiniteKernels exceptions: the root, which `UnboundGeneratorError` also subtypes, and every
 # concrete type (test/test_errors.jl checks that none is missing)
 export FiniteKernelsError, InvalidAxisError, KernelShapeError, KernelEntryError,
-       KernelNormalizationError, SpaceMismatchError
+    KernelNormalizationError, SpaceMismatchError
 
 # Markov-category operations (Catlab generic functions re-exported)
 export dom, codom, id, compose, otimes, munit, braid, mcopy, delete, ⋅, ⊗, Δ, ◊, σ,
-       Ob, Hom
+    Ob, Hom
 # Theory, copy-discard hooks, and free model
 export ThCopyDiscardCategory, ThMarkovCategory, FreeMarkovCategory, evaluate
 export AbstractCopyDiscardOb, AbstractCopyDiscardHom, copy_discard_laws
 # Determinism, conditionals / disintegration, conditional independence, d-separation
 export is_deterministic, disintegrate, conditional_kernel, is_conditionally_independent,
-       d_separated
+    d_separated
 # Exceptions of this layer
 export UnboundGeneratorError
 

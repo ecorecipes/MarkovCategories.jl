@@ -25,6 +25,8 @@ struct UnboundGeneratorError <: FiniteKernelsError
 end
 
 function Base.showerror(io::IO, e::UnboundGeneratorError)
-    return print(io, "UnboundGeneratorError: no kernel or space bound to generator ",
-                 repr(e.name))
+    return print(
+        io, "UnboundGeneratorError: no kernel or space bound to generator ",
+        repr(e.name)
+    )
 end

@@ -7,7 +7,7 @@ using FiniteKernels: FiniteKernels
 
 function owned_exception_types(M)
     types = Type[]
-    for n in names(M; all=true)
+    for n in names(M; all = true)
         isdefined(M, n) || continue
         T = getglobal(M, n)
         T isa Type && T <: Exception && parentmodule(T) === M && push!(types, T)
@@ -37,9 +37,13 @@ end
     @testset "every FiniteKernels exception type is re-exported" begin
         fk = exported_exception_names(FiniteKernels)
         # The root and the five concrete types, at least.
-        @test issubset([:FiniteKernelsError, :InvalidAxisError, :KernelShapeError,
-                        :KernelEntryError, :KernelNormalizationError, :SpaceMismatchError],
-                       fk)
+        @test issubset(
+            [
+                :FiniteKernelsError, :InvalidAxisError, :KernelShapeError,
+                :KernelEntryError, :KernelNormalizationError, :SpaceMismatchError,
+            ],
+            fk
+        )
         exported = names(MarkovCategories)
         for n in fk
             @test n in exported
@@ -57,8 +61,10 @@ end
         # Tables are stored outputs first, then inputs (ADR 0002).
         k = FiniteKernel(SX, SY, fill(0.5, 2, 2))
         # An unbound generator: this package's own type.
-        @test_throws FiniteKernelsError evaluate(compose(f, g),
-                                                 Dict(:X => SX, :Y => SY, :f => k))
+        @test_throws FiniteKernelsError evaluate(
+            compose(f, g),
+            Dict(:X => SX, :Y => SY, :f => k)
+        )
         # A generator bound to a kernel whose spaces do not match: the FiniteKernels
         # error passes through the FinStoch instance unchanged.
         mismatched = FiniteKernel(SZ, SX, fill(0.5, 2, 3))
