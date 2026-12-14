@@ -94,8 +94,12 @@ The package implements, in Julia, constructions from:
   categories and the string-diagram calculus.
 - [Fox1976](@citet), whose theorem identifies the categories in which copying is
   also natural as exactly the cartesian ones.
-- [PattersonLynchFairbanks2022](@citet), the Catlab/GATlab framework supplying
-  the theory, symbolic model, `@instance` mechanism and wiring diagrams.
+- [Lynch2024](@citet), the GATlab framework supplying the `@theory`, symbolic
+  model, and `@instance` mechanisms.
+- [PattersonSpivakVagner2021](@citet), the Catlab wiring-diagram representation
+  backing `to_wiring_diagram`.
+- [PattersonLynchFairbanks2022](@citet), the attributed C-set (acset) framework
+  used by downstream Bayesian network and influence diagram packages.
 - [Mathlib2020](@citet), whose `CopyDiscardCategory`/`MarkovCategory` classes the
   Lean development in `FiniteKernels.jl/proofs/` mirrors.
 

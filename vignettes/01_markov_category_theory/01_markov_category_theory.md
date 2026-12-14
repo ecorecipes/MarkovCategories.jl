@@ -2,6 +2,7 @@
 Simon Frost
 
 - [Overview](#overview)
+  - [Five terms in plain language](#five-terms-in-plain-language)
 - [What is a Markov category?](#what-is-a-markov-category)
 - [Setup](#setup)
 - [Free expressions](#free-expressions)
@@ -13,14 +14,49 @@ Simon Frost
 
 ## Overview
 
+You can write an ecological Bayesian network once as a diagram and
+obtain its joint distribution, any marginal distribution, and a
+schematic drawing from that single description; this vignette shows the
+algebraic machinery underneath. If you want to work with conditional
+probability tables directly without category theory first, start with
+the “Finite stochastic kernels” vignette in `FiniteKernels.jl`
+(`vignettes/01_finite_kernels`) and come back here when you want to see
+how diagrams compile to kernels.
+
 `MarkovCategories.jl` states the operations on finite stochastic kernels
-of `FiniteKernels.jl` (whose “Finite stochastic kernels” vignette
-introduces them) as a GATlab *theory*, so that Catlab’s symbolic
-expressions, wiring diagrams and `@instance` mechanism apply to
-conditional probability tables ([Patterson et al.
-2022](#ref-PattersonLynchFairbanks2022)). This vignette shows the theory
-hierarchy, builds free (symbolic) string-diagram expressions, evaluates
-them in **FinStoch**, and checks the Markov axiom numerically.
+of `FiniteKernels.jl` as a GATlab *theory* and `@instance` ([Lynch et
+al. 2024](#ref-Lynch2024)), so that Catlab’s symbolic expressions and
+wiring diagrams (`to_wiring_diagram`; ([Patterson et al.
+2021](#ref-PattersonSpivakVagner2021))) apply directly to conditional
+probability tables. This vignette introduces the key terms, shows the
+theory hierarchy, builds free (symbolic) string-diagram expressions,
+evaluates them in **FinStoch**, and checks the Markov axiom numerically.
+
+### Five terms in plain language
+
+Before the formal axioms, here is what each categorical word means for a
+simple habitat conditional probability table (CPT) linking `Climate`,
+`SoilMoisture`, and `Vegetation`:
+
+- **Object**: a discrete variable’s state space — for example,
+  `SoilMoisture` with states `[:dry, :moist, :wet]`.
+- **Morphism**: a conditional probability table (stochastic kernel) from
+  parent states to child states — for example,
+  $P(\text{Vegetation} \mid \text{SoilMoisture})$, a table whose columns
+  each sum to 1.
+- **Tensor (`⊗`)**: placing two state spaces or two independent CPTs
+  side by side to form their joint space — for example,
+  `Climate ⊗ SoilMoisture` holds all pairs of climate and soil-moisture
+  states.
+- **Copy (`mcopy`, $\Delta$) and discard (`delete`, $!$)**: routing one
+  variable’s realised value to two downstream CPTs (`mcopy`, as when
+  `SoilMoisture` feeds both `Vegetation` and `Runoff`) or summing a
+  variable out to marginalise it away (`delete`, as when `Climate` is
+  dropped from the reported output).
+- **Functor**: a structure-preserving translation from a symbolic wiring
+  diagram to actual numerical arrays in **FinStoch** — replacing each
+  box name with its CPT so that diagram wiring evaluates to the exact
+  joint or marginal probability table.
 
 ## What is a Markov category?
 
@@ -30,7 +66,9 @@ fragment is the CD category of ([Cho and Jacobs
 $(\mathcal{C}, \otimes, I)$ in which every object $X$ carries a
 commutative comonoid
 
-$$\Delta_X : X \to X \otimes X, \qquad !_X : X \to I,$$
+$$
+\Delta_X : X \to X \otimes X, \qquad !_X : X \to I,
+$$
 
 compatible with the tensor product, and such that discarding is natural:
 $f \cdot !_Y = !_X$ for every morphism $f : X \to Y$. Morphisms are
@@ -351,11 +389,23 @@ Conditional Independence and Theorems on Sufficient Statistics.”
 
 </div>
 
-<div id="ref-PattersonLynchFairbanks2022" class="csl-entry">
+<div id="ref-Lynch2024" class="csl-entry">
 
-Patterson, Evan, Owen Lynch, and James Fairbanks. 2022. “Categorical
-Data Structures for Technical Computing.” *Compositionality* 4 (5).
-<https://doi.org/10.32408/compositionality-4-5>.
+Lynch, Owen, Kris Brown, James P. Fairbanks, and Evan Patterson. 2024.
+“GATlab: Modeling and Programming with Generalized Algebraic Theories.”
+*Electronic Notes in Theoretical Informatics and Computer Science* 4.
+<https://doi.org/10.46298/entics.14666>.
+
+</div>
+
+<div id="ref-PattersonSpivakVagner2021" class="csl-entry">
+
+Patterson, Evan, David I. Spivak, and Dmitry Vagner. 2021. “Wiring
+Diagrams as Normal Forms for Computing in Symmetric Monoidal
+Categories.” *Proceedings of the 3rd Annual International Applied
+Category Theory Conference (ACT 2020)*, Electronic proceedings in
+theoretical computer science, vol. 333: 49–64.
+<https://doi.org/10.4204/EPTCS.333.4>.
 
 </div>
 

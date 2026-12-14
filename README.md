@@ -92,8 +92,15 @@ theory; the works it most directly follows are:
   [doi:10.1017/S0960129518000488](https://doi.org/10.1017/S0960129518000488), arXiv:1709.00322.
 - Fox, T. (1976). Coalgebras and cartesian categories. *Communications in Algebra* 4(7), 665-667.
   [doi:10.1080/00927877608822127](https://doi.org/10.1080/00927877608822127).
+- Lynch, O., Brown, K., Fairbanks, J. P. and Patterson, E. (2024). GATlab: Modeling and
+  programming with generalized algebraic theories. *Electronic Notes in Theoretical Informatics
+  and Computer Science* 4.
+  [doi:10.46298/entics.14666](https://doi.org/10.46298/entics.14666), arXiv:2404.04837.
+- Patterson, E., Spivak, D. I. and Vagner, D. (2021). Wiring diagrams as normal forms for
+  computing in symmetric monoidal categories. *EPTCS* 333, 49-64.
+  [doi:10.4204/EPTCS.333.4](https://doi.org/10.4204/EPTCS.333.4), arXiv:2101.12046.
 - Patterson, E., Lynch, O. and Fairbanks, J. (2022). Categorical data structures for technical
-  computing. *Compositionality* 4(5).
+  computing. *Compositionality* 4(5) (attributed C-sets used by downstream network packages).
   [doi:10.32408/compositionality-4-5](https://doi.org/10.32408/compositionality-4-5).
 - The mathlib Community (2020). The Lean mathematical library. *CPP 2020*, 367-381.
   [doi:10.1145/3372885.3373824](https://doi.org/10.1145/3372885.3373824).
